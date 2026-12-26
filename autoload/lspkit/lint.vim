@@ -265,9 +265,9 @@ function! s:level(name) abort
   return get(s:levels, tolower(a:name), 2)
 endfunction
 
-" puppet-ls lint --format json: [{line, column, end_line, end_column,
+" puppet-lint-rs --format json: [{line, column, end_line, end_column,
 " severity, code, message}]
-function! s:json_puppet_ls(data) abort
+function! s:json_puppet_lint_rs(data) abort
   return map(copy(a:data), '{"lnum": v:val.line, "col": v:val.column,'
         \ . ' "end_lnum": get(v:val, "end_line", v:val.line),'
         \ . ' "end_col": get(v:val, "end_column", 0),'

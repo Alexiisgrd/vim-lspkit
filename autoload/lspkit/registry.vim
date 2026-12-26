@@ -92,10 +92,10 @@ let s:tools['zls'] = {'type': 'server', 'filetypes': ['zig'], 'cmd': ['zls'],
 
 " ------------------------------------------------------------- linters
 
-let s:tools['puppet-ls lint'] = {'type': 'linter',
+let s:tools['puppet-lint-rs'] = {'type': 'linter',
       \ 'filetypes': ['puppet', 'epuppet', 'eruby', 'yaml', 'json'],
-      \ 'cmd': ['puppet-ls', 'lint', '--format', 'json', '--stdin-filename', '%s', '-'],
-      \ 'paths': s:paths_cargo, 'stdin': 1, 'parse': 'json:puppet_ls', 'server': 'puppet-ls',
+      \ 'cmd': ['puppet-lint-rs', '--format', 'json', '--stdin-filename', '%s', '-'],
+      \ 'paths': s:paths_cargo, 'stdin': 1, 'parse': 'json:puppet_lint_rs', 'server': 'puppet-ls',
       \ 'root': ['environment.conf', 'Puppetfile', 'metadata.json', 'manifests/'],
       \ 'files': '\.\%(pp\|epp\)$\|/templates/.*\.erb$\|/\%(data\|hieradata\)/.*\.ya\=ml$\|hiera\.ya\=ml$\|metadata\.json$'}
 let s:tools['puppet-lint'] = {'type': 'linter', 'filetypes': ['puppet'],

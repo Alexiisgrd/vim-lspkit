@@ -192,7 +192,7 @@ What the servers and linters find is shown:
 The linters run when a file is opened and written, and after a pause when
 the text changes (|g:lspkit_lint_on_change|), never while you type: then
 when you leave Insert mode. A linter that does the same work as a running
-server is not run: "puppet-ls lint" waits while "puppet-ls" runs, and comes
+server is not run: "puppet-lint-rs" waits while "puppet-ls" runs, and comes
 back if the server stops.
 
 ==============================================================================
@@ -314,7 +314,7 @@ another, or several.
 
 Linters:
 
-  puppet-ls lint   puppet, epuppet... (not while puppet-ls runs)
+  puppet-lint-rs   puppet, epuppet... (not while puppet-ls runs)
   puppet-lint      puppet
   shellcheck       sh, bash
   ruff, flake8     python

@@ -86,7 +86,7 @@ endfunction
 
 function! Test_linter_outputs() abort
   call assert_equal([[2, 5, 2, 10, 1, 'unknown-parameter'], [3, 1, 3, 2, 2, 'x']],
-        \ s:short(s:parse('puppet-ls lint', ['[{"line":2,"column":5,"end_line":2,"end_column":10,'
+        \ s:short(s:parse('puppet-lint-rs', ['[{"line":2,"column":5,"end_line":2,"end_column":10,'
         \ . '"severity":"error","code":"unknown-parameter","message":"m"},'
         \ . '{"line":3,"column":1,"severity":"warning","code":"x","message":"n"}]'])))
   call assert_equal([[4, 3, 4, 4, 2, 'arrow_alignment']],
@@ -455,11 +455,14 @@ function! Test_puppet_ls() abort
   call assert_true(index(map(lspkit#complete#omnifunc(0, 'mo'), 'v:val.abbr'), 'mode => ') >= 0)
   bwipe!
   call lspkit#server#stop('')
-  " Without the server: its linter.
+  " Without the server: the linter that does the same work.
+  if lspkit#registry#executable('puppet-lint-rs', lspkit#registry#get('puppet-lint-rs')) ==# ''
+    return s:skip('Test_puppet_ls', 'puppet-lint-rs not found')
+  endif
   let g:lspkit_servers = {'puppet': []}
   execute 'edit ' . fnameescape(file)
-  call assert_true(s:wait('!empty(filter(s:diags(), "v:val.code ==# ''unknown-parameter''"))', 8000), 'puppet-ls lint')
-  call assert_equal('puppet-ls lint', s:diags()[0].source)
+  call assert_true(s:wait('!empty(filter(s:diags(), "v:val.code ==# ''unknown-parameter''"))', 8000), 'puppet-lint-rs')
+  call assert_equal('puppet-lint-rs', s:diags()[0].source)
   bwipe!
   unlet g:lspkit_servers
 endfunction

@@ -33,7 +33,7 @@ pick an item:
 
 | Language | Language servers | Linters |
 | --- | --- | --- |
-| Puppet | puppet-ls | puppet-ls lint, puppet-lint |
+| Puppet | puppet-ls | puppet-lint-rs, puppet-lint |
 | C, C++, Objective-C, CUDA | clangd | |
 | Python | pyright, pylsp | ruff, flake8 |
 | Rust | rust-analyzer | |
@@ -51,11 +51,15 @@ pick an item:
 | Markdown | marksman | markdownlint |
 | Zig | zls | |
 
+puppet-ls and puppet-lint-rs: see
+[Alexiisgrd/puppet-ls](https://github.com/Alexiisgrd/puppet-ls) to install
+them (release binaries or `cargo install`).
+
 Install the ones you use: vim-lspkit finds them in `$PATH`, and in the usual
 places of their installers (`~/.cargo/bin`, `~/go/bin`, `~/.local/bin`...).
 The first server installed of a file type is used; every linter installed
-runs, except one that does the same work as the running server (`puppet-ls
-lint` waits while `puppet-ls` runs). Any other server or linter can be added
+runs, except one that does the same work as the running server
+(`puppet-lint-rs` waits while `puppet-ls` runs). Any other server or linter can be added
 in a few lines (see [Adding a tool](#adding-a-tool)).
 
 ## Installation
