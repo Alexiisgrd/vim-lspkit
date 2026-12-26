@@ -12,6 +12,7 @@ let s:shown = {}      " what complete() shows: {startcol, items, lsp}
 let s:saved_cot = ''
 let s:saved_shm = ''
 let s:omni = {}       " the answer for the 'omnifunc'
+let s:single = 0      " the menu shows one item, chosen: <Tab> accepts it
 
 let s:kinds = ['', 'text', 'method', 'function', 'constructor', 'field', 'variable',
       \ 'class', 'interface', 'module', 'property', 'unit', 'value', 'enum', 'keyword',
@@ -66,7 +67,7 @@ function! s:cancel() abort
   endif
 endfunction
 
-function! s:on_timer(client, context, timer) abort
+function! s:on_timer(client, context, timer, ...) abort
   let s:timer = -1
   if mode() !=# 'i' || pumvisible()
     return
@@ -76,7 +77,7 @@ function! s:on_timer(client, context, timer) abort
     return
   endif
   let req = {'client': a:client, 'buf': buf, 'lnum': line('.'), 'col': col('.'),
-        \ 'line': getline('.')}
+        \ 'line': getline('.'), 'tab': get(a:000, 0, 0)}
   let params = lspkit#server#position(a:client)
   let params.context = a:context
   let req.id = lspkit#server#request(a:client, buf, 'textDocument/completion', params,
@@ -94,11 +95,16 @@ function! s:on_answer(req, result, error) abort
   if s:request is a:req
     let s:request = {}
   endif
-  if a:error isnot v:null || !s:same_place(a:req) || pumvisible()
+  if !s:same_place(a:req) || pumvisible()
     return
   endif
-  let shown = lspkit#complete#items(a:result, a:req.line, a:req.col, a:req.client.encoding)
+  let shown = a:error isnot v:null ? {'items': []} :
+        \ lspkit#complete#items(a:result, a:req.line, a:req.col, a:req.client.encoding)
   if empty(shown.items)
+    if a:req.tab
+      " <Tab> asked for nothing: it was a <Tab> after all.
+      call feedkeys("\<Tab>", 'n')
+    endif
     return
   endif
   let shown.client = a:req.client
@@ -124,8 +130,14 @@ function! lspkit#complete#show() abort
     let s:saved_shm = &shortmess
     set shortmess+=c
   endif
+  let items = s:filter(s:shown.items, typed)
   let &completeopt = get(g:, 'lspkit_completeopt', 'menuone,noinsert,noselect')
-  call complete(start, s:filter(s:shown.items, typed))
+  " One item left: chosen (highlighted), <Tab> or CTRL-Y puts it in.
+  let s:single = len(items) == 1 && get(g:, 'lspkit_complete_select_single', 1)
+  if s:single
+    let &completeopt = substitute(&completeopt, ',\=noselect', '', 'g')
+  endif
+  call complete(start, items)
   " Vim 8.0 closes the menu again when complete() is the last thing done
   " here (seen in a terminal, not understood): asking about it keeps it.
   call pumvisible()
@@ -134,6 +146,7 @@ endfunction
 
 " Put 'completeopt' back when the menu is closed.
 function! lspkit#complete#done() abort
+  let s:single = 0
   call s:restore()
   let item = v:completed_item
   if empty(item) || empty(s:shown)
@@ -151,6 +164,7 @@ endfunction
 function! lspkit#complete#leave() abort
   call s:cancel()
   let s:shown = {}
+  let s:single = 0
   call s:restore()
 endfunction
 
@@ -160,6 +174,60 @@ function! s:restore() abort
     let &shortmess = s:saved_shm
     let s:saved_cot = ''
   endif
+endfunction
+
+" A character typed while the menu shows: when it leaves one item, the
+" menu is shown again with that item chosen.
+function! lspkit#complete#char() abort
+  if !pumvisible() || empty(s:shown) || s:single
+        \ || !get(g:, 'lspkit_complete_select_single', 1)
+    return
+  endif
+  let start = s:shown.startcol
+  if col('.') < start
+    return
+  endif
+  let typed = strpart(getline('.'), start - 1, col('.') - start) . v:char
+  if typed !~# '\s' && len(s:filter(s:shown.items, typed)) == 1
+    call feedkeys("\<C-e>\<Plug>(lspkit-complete-show)", 'm')
+  endif
+endfunction
+
+" <Tab> and <S-Tab> in Insert mode (|g:lspkit_complete_tab|): with the menu,
+" accept the only item or go to the next one; after a word, ask the server;
+" else a real <Tab>.
+function! lspkit#complete#tab(forward) abort
+  if pumvisible()
+    if s:single
+      return "\<C-y>"
+    endif
+    return a:forward ? "\<C-n>" : "\<C-p>"
+  endif
+  if !a:forward
+    return "\<S-Tab>"
+  endif
+  let before = strpart(getline('.'), 0, col('.') - 1)
+  let client = before =~# '\k$' && lspkit#enabled(bufnr('%'))
+        \ ? lspkit#server#with(bufnr('%'), 'completionProvider') : {}
+  if empty(client)
+    return "\<Tab>"
+  endif
+  call s:cancel()
+  let s:timer = timer_start(0, function('s:on_timer', [client, {'triggerKind': 1}, -1, 1]))
+  return ''
+endfunction
+
+" Map <Tab> and <S-Tab>, or take them back, after |g:lspkit_complete_tab|.
+" A mapping of yours is never replaced.
+function! lspkit#complete#map_tab(...) abort
+  for [key, forward] in [['<Tab>', 1], ['<S-Tab>', 0]]
+    let ours = maparg(key, 'i') =~# 'lspkit#complete#tab'
+    if get(g:, 'lspkit_complete_tab', 1) && maparg(key, 'i') ==# ''
+      execute 'inoremap <silent> <expr> ' . key . ' lspkit#complete#tab(' . forward . ')'
+    elseif !get(g:, 'lspkit_complete_tab', 1) && ours
+      execute 'iunmap ' . key
+    endif
+  endfor
 endfunction
 
 " ------------------------------------------------------------ the items

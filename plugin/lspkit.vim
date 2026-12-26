@@ -35,6 +35,7 @@ augroup lspkit
   autocmd TextChangedI * call lspkit#on_change(bufnr('%')) | call lspkit#complete#changed()
   autocmd InsertLeave * call lspkit#on_insert_leave(bufnr('%'))
   autocmd CompleteDone * call lspkit#complete#done()
+  autocmd InsertCharPre * call lspkit#complete#char()
   autocmd CursorMoved * call lspkit#diag#echo()
   autocmd BufWritePre * call lspkit#actions#format_on_save()
   autocmd BufWritePost * call lspkit#on_write(str2nr(expand('<abuf>')))
@@ -82,6 +83,8 @@ nnoremap <silent> <Plug>(lspkit-diagnostics) :<C-u>LspkitDiagnostics<CR>
 inoremap <silent> <Plug>(lspkit-signature) <C-o>:LspkitSignature<CR>
 " Used by the completion shown as you type.
 inoremap <silent> <Plug>(lspkit-complete-show) <C-r>=lspkit#complete#show()<CR>
+" <Tab> completes (g:lspkit_complete_tab), unless you mapped it yourself.
+call lspkit#complete#map_tab()
 
 " Options shown in vim-tuner (:Tuner). vim-tuner is not needed: this only
 " fills a dictionary.
@@ -95,6 +98,10 @@ let g:tuner_registry['vim-lspkit'] = {
       \    'description': 'Run the linters and the language servers.'},
       \   {'name': 'lspkit_complete', 'type': 'bool', 'default': 1,
       \    'description': 'Show the completion of the server as you type (0: only with CTRL-X CTRL-O).'},
+      \   {'name': 'lspkit_complete_tab', 'type': 'bool', 'default': 1, 'on_change': 'lspkit#complete#map_tab',
+      \    'description': '<Tab> completes: asks the server after a word, accepts the only item, else goes to the next.'},
+      \   {'name': 'lspkit_complete_select_single', 'type': 'bool', 'default': 1,
+      \    'description': 'When one item is left in the menu, highlight it (<Tab> or CTRL-Y puts it in).'},
       \   {'name': 'lspkit_complete_delay', 'type': 'number', 'default': 100,
       \    'description': 'Milliseconds of pause in typing before the completion is asked.'},
       \   {'name': 'lspkit_complete_min_chars', 'type': 'number', 'default': 2,

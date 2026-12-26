@@ -150,10 +150,18 @@ the text, and below the status line for the cursor line.
 | `:LspkitEnable[!]`, `:LspkitDisable[!]`, `:LspkitToggle[!]` | turn it on or off (`!`: this buffer only) |
 | `:LspkitLog` | what was said with the servers |
 
-Completion shows by itself as you type (`CTRL-N`/`CTRL-P` to pick an item),
-and `CTRL-X CTRL-O` asks the server too.
+Completion shows by itself as you type, and `CTRL-X CTRL-O` asks the server
+too. `<Tab>` completes:
 
-No key is mapped by default. Map the ones you want in your vimrc:
+- with the menu, it puts in the only item left, else goes to the next one
+  (`<S-Tab>`: the previous one); when one item is left, it is highlighted;
+- after a word, it asks the server at once (a real tab if it has nothing);
+- elsewhere, it is a real tab.
+
+`CTRL-N`/`CTRL-P` and the arrow keys work too. Apart from `<Tab>` and
+`<S-Tab>` in Insert mode (`let g:lspkit_complete_tab = 0` to keep them, and a
+mapping of yours is never replaced), no key is mapped. Map the ones you want
+in your vimrc:
 
 ```vim
 nmap K  <Plug>(lspkit-hover)
@@ -183,6 +191,8 @@ set statusline=%f\ %{lspkit#statusline()}
 | `g:lspkit_complete` | `1` | completion as you type (`0`: only with `CTRL-X CTRL-O`) |
 | `g:lspkit_complete_delay` | `100` | milliseconds of pause before it is asked |
 | `g:lspkit_complete_min_chars` | `2` | characters typed before it shows |
+| `g:lspkit_complete_tab` | `1` | `<Tab>` and `<S-Tab>` complete in Insert mode |
+| `g:lspkit_complete_select_single` | `1` | the only item left is highlighted (`<Tab>` puts it in) |
 | `g:lspkit_signature` | `1` | the parameters of the function after `(` and `,` |
 | `g:lspkit_signs` | `1` | signs next to the lines |
 | `g:lspkit_highlights` | `1` | highlight the text of the diagnostics |

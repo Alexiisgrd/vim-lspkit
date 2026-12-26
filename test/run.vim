@@ -160,6 +160,39 @@ function! Test_text_edits() abort
   bwipe!
 endfunction
 
+function! Test_complete_tab() abort
+  call assert_match('lspkit#complete#tab(1)', maparg('<Tab>', 'i'))
+  call assert_match('lspkit#complete#tab(0)', maparg('<S-Tab>', 'i'))
+  new
+  call setline(1, 'word ')
+  call cursor(1, 6)
+  " No menu, no server: a real <Tab>.
+  call assert_equal("\<Tab>", lspkit#complete#tab(1))
+  call assert_equal("\<S-Tab>", lspkit#complete#tab(0))
+  call setline(1, 'word')
+  call cursor(1, 5)
+  call assert_equal("\<Tab>", lspkit#complete#tab(1))
+  bwipe!
+  " Off: the mappings go; on again: they come back.
+  let g:lspkit_complete_tab = 0
+  call lspkit#complete#map_tab()
+  call assert_equal('', maparg('<Tab>', 'i'))
+  let g:lspkit_complete_tab = 1
+  call lspkit#complete#map_tab()
+  call assert_match('lspkit#complete#tab', maparg('<Tab>', 'i'))
+  " A mapping of the user is never replaced, nor taken away.
+  iunmap <Tab>
+  inoremap <Tab> mine
+  call lspkit#complete#map_tab()
+  call assert_equal('mine', maparg('<Tab>', 'i'))
+  let g:lspkit_complete_tab = 0
+  call lspkit#complete#map_tab()
+  call assert_equal('mine', maparg('<Tab>', 'i'))
+  iunmap <Tab>
+  let g:lspkit_complete_tab = 1
+  call lspkit#complete#map_tab()
+endfunction
+
 function! Test_completion_items() abort
   let line = '  obj.fo'
   let result = {'isIncomplete': v:false, 'items': [

@@ -140,7 +140,9 @@ Keys you may want, in your vimrc (none is mapped by default):
 ==============================================================================
 4. MAPPINGS                                                  *lspkit-mappings*
 
-No key is mapped by default. These are there to be mapped:
+Only <Tab> and <S-Tab> in Insert mode are mapped by default, for the
+completion (|g:lspkit_complete_tab|), and only when you did not map them
+yourself. These are there to be mapped:
 
   <Plug>(lspkit-hover)             |:LspkitHover|
   <Plug>(lspkit-definition)        |:LspkitDefinition|
@@ -163,7 +165,17 @@ When the server of the buffer completes, its words show by themselves as
 you type: after |g:lspkit_complete_min_chars| characters of a word, or after
 a character the server asks for (such as "." or "$"), and a pause of
 |g:lspkit_complete_delay| milliseconds. Nothing is chosen nor inserted until
-you pick an item with CTRL-N, CTRL-P or the arrow keys.
+you pick an item with <Tab>, CTRL-N, CTRL-P or the arrow keys.
+
+When one item is left, it is chosen (highlighted) but not inserted yet:
+<Tab> or CTRL-Y puts it in (|g:lspkit_complete_select_single|).
+
+<Tab> in Insert mode (|g:lspkit_complete_tab|):
+  - with the menu: puts in the only item left, else goes to the next item
+    (<S-Tab>: the previous one);
+  - after a word, in a buffer with a server: asks the server now; when it
+    has nothing, a real <Tab> is inserted;
+  - elsewhere: a real <Tab>.
 
 While the menu shows, 'completeopt' is "menuone,noinsert,noselect" (see
 |g:lspkit_completeopt|); yours comes back when it closes.
@@ -233,6 +245,14 @@ the main ones.
 
 *g:lspkit_completeopt*        'completeopt' while the menu shows. Default
                             "menuone,noinsert,noselect".
+
+*g:lspkit_complete_tab*       1: <Tab> and <S-Tab> complete in Insert mode
+                            (|lspkit-completion|), unless you mapped them.
+                            0: not mapped. Default 1.
+
+*g:lspkit_complete_select_single*
+                            1: when one item is left in the menu, it is
+                            chosen (highlighted). Default 1.
 
 *g:lspkit_omnifunc*           1: set 'omnifunc' when it is empty. Default 1.
 
