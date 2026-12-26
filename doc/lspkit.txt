@@ -1,0 +1,448 @@
+*lspkit.txt*  Linters and language servers in Vim
+
+Author:  Alexiisgrd
+License: MIT (see the LICENSE file)
+Needs:   Vim 8.0 or later, with +job +channel +timers +lambda
+
+==============================================================================
+CONTENTS                                                     *lspkit-contents*
+
+  1. Introduction ............................... |lspkit-introduction|
+  2. Getting started ............................ |lspkit-start|
+  3. Commands ................................... |lspkit-commands|
+  4. Mappings ................................... |lspkit-mappings|
+  5. Completion ................................. |lspkit-completion|
+  6. Diagnostics ................................ |lspkit-diagnostics|
+  7. Options .................................... |lspkit-options|
+  8. Known tools ................................ |lspkit-tools|
+  9. Adding a tool .............................. |lspkit-add-tool|
+ 10. Colors ..................................... |lspkit-colors|
+ 11. Status line and events ..................... |lspkit-statusline|
+ 12. Limits ..................................... |lspkit-limits|
+
+==============================================================================
+1. INTRODUCTION                                          *lspkit-introduction*
+
+vim-lspkit connects Vim to two kinds of tools:
+
+  - language servers, that speak the Language Server Protocol (LSP):
+    puppet-ls, clangd, pyright, rust-analyzer, gopls...
+  - linters, programs that read a file and print what is wrong with it:
+    shellcheck, ruff, eslint, puppet-lint...
+
+It shows what they find (signs, highlighted text, the message of the cursor
+line, the location list), and with a language server: completion as you
+type, documentation, definitions, references, renaming and formatting.
+
+It only connects: it brings no color theme, no syntax file, no snippet and
+no default key mapping. It works with nothing else installed, and with the
+other plugins of the series when they are there (|lspkit-colors|).
+
+Each tool is started when a file it handles is opened, once for each
+project: the root of the project is found from files such as .git,
+Puppetfile or compile_commands.json, above the file.
+
+==============================================================================
+2. GETTING STARTED                                              *lspkit-start*
+
+Install the server or the linter of your language (|lspkit-tools|), and
+open a file: that is all. |:LspkitInfo| says what runs on the buffer, what
+is known for its file type and what was not found.
+
+A program that is not in $PATH is also looked for where it is often
+installed (~/.cargo/bin, ~/go/bin, ~/.local/bin...). Else give its path:
+>
+    let g:lspkit_executables = {'puppet-ls': '~/bin/puppet-ls'}
+<
+Keys you may want, in your vimrc (none is mapped by default):
+>
+    nmap K  <Plug>(lspkit-hover)
+    nmap gd <Plug>(lspkit-definition)
+    nmap gr <Plug>(lspkit-references)
+    nmap [d <Plug>(lspkit-previous)
+    nmap ]d <Plug>(lspkit-next)
+    nmap <Leader>rn <Plug>(lspkit-rename)
+    nmap <Leader>f  <Plug>(lspkit-format)
+<
+==============================================================================
+3. COMMANDS                                                  *lspkit-commands*
+
+                                                                 *:LspkitInfo*
+:LspkitInfo             The servers and linters of the buffer: their state,
+                        command, root and what they can do; the tools known
+                        for its file type, and those not installed.
+
+                                                                  *:LspkitLog*
+:LspkitLog              What was said with the servers and the commands of
+                        the linters, in a scratch window. See
+                        |g:lspkit_log_size| and |g:lspkit_log_file|.
+
+                                                                *:LspkitHover*
+:LspkitHover            The documentation of the word under the cursor: on
+                        the command line when it is one short line, else in
+                        the preview window (|:pclose| closes it).
+
+                                                           *:LspkitDefinition*
+:LspkitDefinition       Go to the definition of the word under the cursor.
+                        When there are several, they go to the location
+                        list.
+                                                          *:LspkitDeclaration*
+                                                       *:LspkitTypeDefinition*
+                                                       *:LspkitImplementation*
+:LspkitDeclaration      The same for the declaration, the type and the
+:LspkitTypeDefinition   implementations, when the server knows them.
+:LspkitImplementation
+
+                                                           *:LspkitReferences*
+:LspkitReferences       The places where the word under the cursor is used,
+                        in the location list.
+
+                                                               *:LspkitRename*
+:LspkitRename [name]    Rename the word under the cursor everywhere the
+                        server says. Without [name], it is asked. Files
+                        that are not open are opened in hidden buffers and
+                        left modified: |:wall| writes them.
+
+                                                               *:LspkitFormat*
+:[range]LspkitFormat    Format the buffer, or the lines of [range] when the
+                        server can.
+
+                                                            *:LspkitSignature*
+:LspkitSignature        The parameters of the function being called, the
+                        current one in brackets: "open(path, [mode])".
+
+                                                          *:LspkitDiagnostics*
+:LspkitDiagnostics      The diagnostics of the buffer in the location list.
+
+                                                               *:LspkitDetail*
+:LspkitDetail           The whole message of the diagnostic under the
+                        cursor (the one shown below the status line is cut
+                        to fit).
+
+                                              *:LspkitNext* *:LspkitPrevious*
+:LspkitNext             Go to the next or previous diagnostic; after the
+:LspkitPrevious         last one, back to the first.
+
+                                                                 *:LspkitLint*
+:LspkitLint             Run the linters of the buffer now.
+
+                                                              *:LspkitRestart*
+:LspkitRestart          Stop the servers of the buffer and start them again.
+
+                                                                 *:LspkitStop*
+:LspkitStop [name]      Stop the server [name], or all of them.
+
+                            *:LspkitEnable* *:LspkitDisable* *:LspkitToggle*
+:LspkitEnable[!]        Turn vim-lspkit on, off, or the other way, for all
+:LspkitDisable[!]       buffers; with [!] for the current buffer only.
+:LspkitToggle[!]
+
+==============================================================================
+4. MAPPINGS                                                  *lspkit-mappings*
+
+No key is mapped by default. These are there to be mapped:
+
+  <Plug>(lspkit-hover)             |:LspkitHover|
+  <Plug>(lspkit-definition)        |:LspkitDefinition|
+  <Plug>(lspkit-declaration)       |:LspkitDeclaration|
+  <Plug>(lspkit-type-definition)   |:LspkitTypeDefinition|
+  <Plug>(lspkit-implementation)    |:LspkitImplementation|
+  <Plug>(lspkit-references)        |:LspkitReferences|
+  <Plug>(lspkit-rename)            |:LspkitRename|
+  <Plug>(lspkit-format)            |:LspkitFormat| (Normal and Visual mode)
+  <Plug>(lspkit-next)              |:LspkitNext|
+  <Plug>(lspkit-previous)          |:LspkitPrevious|
+  <Plug>(lspkit-detail)            |:LspkitDetail|
+  <Plug>(lspkit-diagnostics)       |:LspkitDiagnostics|
+  <Plug>(lspkit-signature)         |:LspkitSignature| (Insert mode)
+
+==============================================================================
+5. COMPLETION                                              *lspkit-completion*
+
+When the server of the buffer completes, its words show by themselves as
+you type: after |g:lspkit_complete_min_chars| characters of a word, or after
+a character the server asks for (such as "." or "$"), and a pause of
+|g:lspkit_complete_delay| milliseconds. Nothing is chosen nor inserted until
+you pick an item with CTRL-N, CTRL-P or the arrow keys.
+
+While the menu shows, 'completeopt' is "menuone,noinsert,noselect" (see
+|g:lspkit_completeopt|); yours comes back when it closes.
+
+CTRL-X CTRL-O also asks the server: vim-lspkit sets 'omnifunc' in the
+buffers with a server, when it is empty (|g:lspkit_omnifunc|).
+
+Items that add text elsewhere (an import at the top of the file) do it once
+chosen. Snippets are inserted as plain text.
+
+After "(" and "," the parameters of the function show on the command line,
+when the server knows them (|g:lspkit_signature|).
+
+==============================================================================
+6. DIAGNOSTICS                                            *lspkit-diagnostics*
+
+What the servers and linters find is shown:
+
+  - a sign next to the line: "E>" error, "W>" warning, "I>" information,
+    "H>" hint (the most severe of the line);
+  - the text highlighted, in the windows showing the buffer;
+  - the message of the cursor line below the status line, cut to fit
+    (|:LspkitDetail| for the whole of it);
+  - in the location list with |:LspkitDiagnostics|.
+
+The linters run when a file is opened and written, and after a pause when
+the text changes (|g:lspkit_lint_on_change|), never while you type: then
+when you leave Insert mode. A linter that does the same work as a running
+server is not run: "puppet-ls lint" waits while "puppet-ls" runs, and comes
+back if the server stops.
+
+==============================================================================
+7. OPTIONS                                                    *lspkit-options*
+
+All the options can be changed at any time; with vim-tuner, |:Tuner| shows
+the main ones.
+
+*g:lspkit_enabled*            1: on. 0: nothing runs. Default 1.
+                            *b:lspkit_enabled* does the same for one
+                            buffer.
+
+*g:lspkit_servers*            The servers of each file type, in place of
+                            the first known one installed:
+>
+        let g:lspkit_servers = {'python': ['pylsp'], 'puppet': []}
+<                           An empty list: no server for this file type.
+
+*g:lspkit_linters*            The same for the linters (by default: every
+                            known linter installed):
+>
+        let g:lspkit_linters = {'python': ['flake8'], 'sh': []}
+<
+*g:lspkit_executables*        The path of a program not found by itself:
+                            {tool name: path}.
+
+*g:lspkit_tools*              Your own tools, or changes to known ones
+                            (|lspkit-add-tool|).
+
+*g:lspkit_complete*           1: completion shows by itself as you type.
+                            0: only with CTRL-X CTRL-O. Default 1.
+
+*g:lspkit_complete_delay*     Milliseconds of pause before the completion is
+                            asked. Default 100.
+
+*g:lspkit_complete_min_chars* Characters of a word typed before the
+                            completion shows by itself. Default 2.
+
+*g:lspkit_completeopt*        'completeopt' while the menu shows. Default
+                            "menuone,noinsert,noselect".
+
+*g:lspkit_omnifunc*           1: set 'omnifunc' when it is empty. Default 1.
+
+*g:lspkit_signature*          1: show the parameters after "(" and ",".
+                            Default 1.
+
+*g:lspkit_signs*              1: signs next to the lines. Default 1.
+
+*g:lspkit_sign_error*         The text of the signs, two characters at
+*g:lspkit_sign_warning*       most. Defaults "E>", "W>", "I>", "H>". Set
+*g:lspkit_sign_info*          them before vim-lspkit is loaded.
+*g:lspkit_sign_hint*
+
+*g:lspkit_highlights*         1: highlight the text of the diagnostics.
+                            Default 1.
+
+*g:lspkit_echo*               1: show the message of the cursor line.
+                            Default 1.
+
+*g:lspkit_lint_on_change*     1: run the linters as the text changes.
+                            0: when the file is opened and written only.
+                            Default 1.
+
+*g:lspkit_lint_delay*         Milliseconds of pause before the linters run.
+                            Default 500.
+
+*g:lspkit_change_delay*       Milliseconds of pause before the server is
+                            told about the changes. Default 200. It is told
+                            at once before a request.
+
+*g:lspkit_format_on_save*     1: format the file with its server before
+                            writing it. Default 0.
+
+*g:lspkit_timeout*            Milliseconds to wait for an answer to a
+                            command (hover, definition...). Default 3000.
+
+*g:lspkit_jump_command*       The command that opens the file of a
+                            definition. Default "edit"; "split" or
+                            "tab drop" also work.
+
+*g:lspkit_message_level*      Messages of the servers shown: 1 errors,
+                            2 warnings too, 3 information too. Default 2.
+
+*g:lspkit_max_size*           Files bigger than this (bytes) are left alone.
+                            Default 2000000.
+
+*g:lspkit_log_size*           Lines of |:LspkitLog| kept. Default 300; 0
+                            keeps none.
+
+*g:lspkit_log_file*           A file where every line of the log is also
+                            written. Default: none.
+
+==============================================================================
+8. KNOWN TOOLS                                                  *lspkit-tools*
+
+Language servers, and the file types they serve:
+
+  puppet-ls                    puppet, epuppet; Hiera YAML, metadata.json
+                               and templates/*.erb of Puppet projects
+  clangd                       c, cpp, objc, objcpp, cuda
+  pyright, pylsp               python
+  rust-analyzer                rust
+  gopls                        go, gomod
+  typescript-language-server   javascript, typescript (and react)
+  bash-language-server         sh, bash
+  vim-language-server          vim
+  lua-language-server          lua
+  yaml-language-server         yaml
+  vscode-json-language-server  json, jsonc
+  solargraph                   ruby
+  intelephense                 php
+  terraform-ls                 terraform, hcl
+  dockerfile-language-server   dockerfile
+  marksman                     markdown
+  zls                          zig
+
+The first one installed is used, in this order; |g:lspkit_servers| chooses
+another, or several.
+
+Linters:
+
+  puppet-ls lint   puppet, epuppet... (not while puppet-ls runs)
+  puppet-lint      puppet
+  shellcheck       sh, bash
+  ruff, flake8     python
+  yamllint         yaml
+  eslint           javascript, typescript (and react)
+  hadolint         dockerfile
+  vint             vim
+  rubocop          ruby
+  luacheck         lua
+  markdownlint     markdown
+
+Every linter installed runs; |g:lspkit_linters| chooses.
+
+Vim 8.0 does not know Puppet files: vim-lspkit gives *.pp and *.epp the file
+types "puppet" and "epuppet" when nothing else did.
+
+==============================================================================
+9. ADDING A TOOL                                             *lspkit-add-tool*
+
+A server or linter that is not known is added in |g:lspkit_tools|, by name.
+The same name as a known tool changes only the keys given:
+>
+    let g:lspkit_tools = {'clangd': {'cmd': ['clangd', '--log=error']}}
+<
+A language server:
+>
+    let g:lspkit_tools = {'my-ls': {
+          \ 'type': 'server',
+          \ 'filetypes': ['mylang'],
+          \ 'cmd': ['my-ls', '--stdio'],
+          \ 'root': ['my.project', '.git/'],
+          \ 'settings': {'mylang': {'strict': v:true}},
+          \ }}
+<
+A linter that prints JSON is read by one of the parsers of vim-lspkit
+("json:shellcheck", "json:ruff", "json:eslint"... see
+autoload/lspkit/lint.vim); one that prints lines, by a pattern:
+>
+    let g:lspkit_tools = {'my-lint': {
+          \ 'type': 'linter',
+          \ 'filetypes': ['mylang'],
+          \ 'cmd': ['my-lint', '--stdin', '%s'],
+          \ 'stdin': 1,
+          \ 'parse': 'regex:^\(\d\+\):\(\d\+\): \(\a\)\d* \(.*\)$',
+          \ 'fields': ['lnum', 'col', 'type', 'message'],
+          \ }}
+<
+The keys:
+
+  type          "server" or "linter".
+  filetypes     The file types it works on.
+  cmd           The command, a list. For a linter "%s" is the name of the
+                file (relative to the root) and "%t" a temporary copy of
+                the buffer, for linters that only read files.
+  executable    The program to look for, when it is not cmd[0].
+  paths         Other directories where it may be installed.
+  root          Files, or directories ending in "/", that mark the root of
+                a project. The closest above the file wins; without any,
+                the directory of the file.
+  files         A pattern the full file name must match.
+
+Servers only:
+
+  init_options  The "initializationOptions" of the server.
+  settings      Sent with "workspace/didChangeConfiguration", and the
+                answer to "workspace/configuration".
+  language_id   {filetype: languageId} when they differ.
+  encoding      "utf-8" when the server counts bytes but does not say so.
+
+Linters only:
+
+  stdin         1: the buffer is sent on the standard input.
+  output        Where the result is: "stdout" (default), "stderr" or
+                "both".
+  parse         "json:NAME", "regex:PATTERN" with "fields", or a Funcref:
+                function(output, lines) that returns a list of
+                diagnostics: {'lnum': 3, 'col': 5, 'end_col': 9,
+                'severity': 1, 'message': '...', 'code': 'E12'}. Columns
+                are characters, counted from 1; severity 1 error,
+                2 warning, 3 information, 4 hint.
+  fields        For "regex:": the names of the groups \( \) of the pattern,
+                in order: lnum, col, end_col, end_col_incl (an end column
+                that is part of the text), type (error, warning... or a
+                letter E W I N), code, message.
+  server        The server that already gives these diagnostics: the
+                linter does not run while it runs on the file.
+
+==============================================================================
+10. COLORS                                                     *lspkit-colors*
+
+vim-lspkit has no colors of its own: its groups are linked to the standard
+groups of Vim, so they look like the rest of Vim, and take the colors of
+your color theme (vim-coolor or any other).
+
+  LspkitErrorSign    ErrorMsg       LspkitErrorText    SpellBad
+  LspkitWarningSign  WarningMsg     LspkitWarningText  SpellCap
+  LspkitInfoSign     Directory      LspkitInfoText     SpellRare
+  LspkitHintSign     Comment        LspkitHintText     SpellLocal
+
+Change them after your color theme, for example:
+>
+    highlight LspkitErrorText cterm=underline gui=undercurl guisp=Red
+<
+==============================================================================
+11. STATUS LINE AND EVENTS                                 *lspkit-statusline*
+
+lspkit#statusline() gives "E:2 W:1", the errors and warnings of the buffer,
+or "" when there are none:
+>
+    set statusline=%f\ %{lspkit#statusline()}
+<
+lspkit#diag#count(bufnr('%')) gives [errors, warnings, informations, hints].
+
+                                                          *LspkitDiagnostics*
+The User event LspkitDiagnostics comes each time the diagnostics of a buffer
+change:
+>
+    autocmd User LspkitDiagnostics redrawstatus
+<
+==============================================================================
+12. LIMITS                                                     *lspkit-limits*
+
+- Vim 8.0 has no floating windows: the documentation goes to the preview
+  window and the messages below the status line.
+- Code actions are not offered yet.
+- Snippets are inserted as plain text.
+- Renaming does not create, move or delete files.
+- The messages of the servers and linters are shown as they write them, in
+  their own language.
+
+ vim:tw=78:ts=8:ft=help:norl:
