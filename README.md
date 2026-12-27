@@ -1,5 +1,7 @@
 # vim-lspkit
 
+English | [French](README.fr.md)
+
 Linters and language servers in Vim, with nothing else to install: errors
 and warnings as you work, completion as you type, documentation,
 definitions, references, renaming and formatting.

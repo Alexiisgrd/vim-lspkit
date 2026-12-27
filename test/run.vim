@@ -568,6 +568,29 @@ function! Test_commands_and_options() abort
   close
 endfunction
 
+" The French texts: README.fr.md, the help (same tags as in English), and the
+" descriptions of the options shown by vim-tuner.
+function! Test_french() abort
+  let tags = {}
+  for ext in ['txt', 'frx']
+    let tags[ext] = []
+    let file = glob(s:root . '/doc/*.' . ext)
+    for line in readfile(file)
+      call assert_true(strdisplaywidth(line) <= 80, file . ': ' . line)
+      call assert_notmatch('[^\x01-\x7e]', line, file)
+      call substitute(line, '\%(^\|\s\)\*\zs[^* \t|]\+\ze\*\%(\s\|$\)', '\=add(tags[ext], submatch(0))', 'g')
+    endfor
+  endfor
+  call assert_equal(uniq(sort(tags.txt)), uniq(sort(tags.frx)))
+  call assert_true(filereadable(s:root . '/README.fr.md'))
+  for spec in values(get(g:, 'tuner_registry', {}))
+    for item in [spec] + get(spec, 'options', [])
+      call assert_true(get(item, 'description_fr', '') !=# '', string(item))
+      call assert_notmatch('[^\x01-\x7e]', get(item, 'description_fr', ''))
+    endfor
+  endfor
+endfunction
+
 function! Test_ascii_only() abort
   let files = glob(s:root . '/plugin/*.vim', 0, 1) + glob(s:root . '/autoload/**/*.vim', 0, 1)
         \ + glob(s:root . '/ftdetect/*.vim', 0, 1) + glob(s:root . '/doc/*.txt', 0, 1)
