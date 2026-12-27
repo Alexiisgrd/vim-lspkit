@@ -33,9 +33,5 @@ function! lspkit#log#lines() abort
   return copy(s:lines)
 endfunction
 
-function! lspkit#log#clear() abort
-  let s:lines = []
-endfunction
-
 let &cpo = s:save_cpo
 unlet s:save_cpo
