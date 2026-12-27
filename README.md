@@ -179,6 +179,11 @@ For the number of errors in the status line:
 set statusline=%f\ %{lspkit#statusline()}
 ```
 
+With [vim-status-quo](https://github.com/Alexiisgrd/vim-status-quo) or
+[vim-keeping-tabs](https://github.com/Alexiisgrd/vim-keeping-tabs), there is
+nothing to set: the numbers are in the tabs, or in the status line when there
+are no tabs.
+
 ## Configuration
 
 | Option | Default | Meaning |

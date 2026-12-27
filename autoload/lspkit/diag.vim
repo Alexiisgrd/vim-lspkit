@@ -107,6 +107,9 @@ function! lspkit#diag#show(buf) abort
   if exists('#User#LspkitDiagnostics')
     doautocmd <nomodeline> User LspkitDiagnostics
   endif
+  if get(g:, 'loaded_statusquo', 0)
+    call statusquo#redraw()
+  endif
 endfunction
 
 " Show the diagnostics of the buffer in the current window (after entering

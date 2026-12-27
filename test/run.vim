@@ -278,6 +278,19 @@ function! Test_diagnostics_shown() abort
         \ sort(map(getmatches(), 'v:val.group')))
   call assert_equal([1, 1, 0, 1], lspkit#diag#count(buf))
   call assert_equal('E:1 W:1', lspkit#statusline())
+  " In vim-status-quo, unless the tabs of vim-keeping-tabs show them.
+  call assert_equal('E:1 W:1', call(g:statusquo_parts.problems.text, []))
+  let tabs = tempname() . '/autoload'
+  call mkdir(tabs, 'p')
+  call writefile(['function! keepingtabs#problems_shown() abort', 'return g:test_shown', 'endfunction'],
+        \ tabs . '/keepingtabs.vim')
+  execute 'source' fnameescape(tabs . '/keepingtabs.vim')
+  let g:test_shown = 1
+  call assert_equal('', lspkit#statusquo())
+  let g:test_shown = 0
+  call assert_equal('E:1 W:1', lspkit#statusquo())
+  delfunction keepingtabs#problems_shown
+  call delete(fnamemodify(tabs, ':h'), 'rf')
   " Moving between them.
   call cursor(1, 1)
   LspkitNext

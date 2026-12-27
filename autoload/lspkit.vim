@@ -158,6 +158,12 @@ function! lspkit#statusline() abort
   return join(parts)
 endfunction
 
+" The same for vim-status-quo: '' when the tabs of vim-keeping-tabs show them.
+function! lspkit#statusquo() abort
+  return exists('*keepingtabs#problems_shown') && keepingtabs#problems_shown()
+        \ ? '' : lspkit#statusline()
+endfunction
+
 " ------------------------------------------------------------- :LspkitInfo
 
 function! lspkit#info() abort

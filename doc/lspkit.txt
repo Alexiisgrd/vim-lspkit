@@ -446,6 +446,12 @@ or "" when there are none:
 >
     set statusline=%f\ %{lspkit#statusline()}
 <
+With vim-status-quo there is nothing to set: they are in its line, as the part
+'problems', unless the tabs of vim-keeping-tabs already show them. To never
+have them there: >
+
+    let g:statusquo_hidden = ['problems']
+<
 lspkit#diag#count(bufnr('%')) gives [errors, warnings, informations, hints].
 
                                                           *LspkitDiagnostics*

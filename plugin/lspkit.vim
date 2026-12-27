@@ -86,6 +86,15 @@ inoremap <silent> <Plug>(lspkit-complete-show) <C-r>=lspkit#complete#show()<CR>
 " <Tab> completes (g:lspkit_complete_tab), unless you mapped it yourself.
 call lspkit#complete#map_tab()
 
+" The number of errors and warnings in vim-status-quo, if it is there. This
+" only fills a dictionary.
+if !exists('g:statusquo_parts')
+  let g:statusquo_parts = {}
+endif
+if type(g:statusquo_parts) == type({}) && !has_key(g:statusquo_parts, 'problems')
+  let g:statusquo_parts['problems'] = {'text': 'lspkit#statusquo', 'side': 'left', 'priority': 42}
+endif
+
 " Options shown in vim-tuner (:Tuner). vim-tuner is not needed: this only
 " fills a dictionary.
 if !exists('g:tuner_registry')
